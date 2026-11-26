@@ -105,6 +105,10 @@ export const properties = {
   // drafts; the public site calls the same route anonymously and gets coming_soon/open/completed.
   list: () => request('/properties', { auth: true }),
   get: (id) => request(`/properties/${id}`, { auth: true }),
+  // Привязка выпущенного токен-контракта к выпуску. GET — Admin/Auditor, PUT — Admin.
+  // body: { tokenContractAddress, tokenChain, issuerWalletAddress, deploymentBlock? }
+  getTokenContract: (id) => request(`/properties/${id}/token-contract`, { auth: true }),
+  setTokenContract: (id, body) => request(`/properties/${id}/token-contract`, { method: 'PUT', body }),
   // Admin only. body: { name, description?, address?, totalValue, tokenPrice, totalTokens, currency }
   // A unit of a building additionally sends { buildingId, unitType, unitNumber?, floorNumber?,
   // roomCount?, totalAreaSqM?, rooms: [{ name, areaSqM }] } — tokens are issued per unit.

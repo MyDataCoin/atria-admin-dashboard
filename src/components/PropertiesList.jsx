@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import api from '../api';
+import TokenContractPanel from './TokenContractPanel';
 import { suggestAddresses } from '../api/address';
 import {
   mapHolderFromInvestment,
@@ -400,6 +401,7 @@ export default function PropertiesList({
           { id: 'specs', label: 'Характеристики' },
           { id: 'cadastre', label: 'Кадастр и стройка' },
           { id: 'media', label: 'Фото и документы' },
+          { id: 'chain', label: 'Блокчейн' },
         ]
       : formMode === 'addUnits'
         ? [{ id: 'units', label: 'Помещения' }]
@@ -3068,6 +3070,9 @@ export default function PropertiesList({
 
                   </div>
                 )}
+                </div>
+                <div data-tab="chain" className={formTab === 'chain' ? 'space-y-5' : 'hidden'}>
+                {formMode === 'edit' && formData.id && formTab === 'chain' && <TokenContractPanel propertyId={formData.id} />}
                 </div>
                 <div data-tab="media" className={formTab === 'media' ? 'space-y-5' : 'hidden'}>
                 {/* Images Upload Area */}
