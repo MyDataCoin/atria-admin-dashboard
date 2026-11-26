@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import api from '../api';
-import { formatVal } from '../utils';
+import { formatVal, plural } from '../utils';
 
 // The five lifecycle states of an application. There is no payment step: an application is
 // reserved, then an operator approves or rejects it, the investor cancels it, or the
@@ -24,16 +24,18 @@ const STATUS = {
   Rejected: { label: 'Отклонена', icon: XCircle, badge: 'bg-rose-600 text-white border-rose-700/40' },
   Cancelled: { label: 'Отменена', icon: Ban, badge: 'bg-gray-500 text-white border-gray-600/40' },
   Expired: { label: 'Истекла', icon: Hourglass, badge: 'bg-gray-400 text-white border-gray-500/40' },
-  Annulled: { label: 'Отклонена', icon: XCircle, badge: 'bg-rose-600 text-white border-rose-700/40' },
+  Withdrawn: { label: 'Отозвана (14 дней)', icon: Ban, badge: 'bg-gray-500 text-white border-gray-600/40' },
+  Annulled: { label: 'Аннулирована', icon: XCircle, badge: 'bg-rose-600 text-white border-rose-700/40' },
 };
 
 const FILTERS = [
   { id: 'Reserved', label: 'Ждут решения' },
   { id: 'Active', label: 'Активные' },
-  { id: 'Annulled', label: 'Отклонённые' },
+  { id: 'Annulled', label: 'Аннулированные' },
   { id: 'Expired', label: 'Истёкшие' },
   { id: 'Cancelled', label: 'Отменённые' },
-  { id: 'Rejected', label: 'Отклонённые ранее' },
+  { id: 'Rejected', label: 'Отклонённые' },
+  { id: 'Withdrawn', label: 'Отозванные' },
   { id: '', label: 'Все' },
 ];
 
@@ -156,7 +158,7 @@ export default function Applications({ properties = [], investors = [], currency
     setBusyId(app.id);
     try {
       await api.investments.approve(app.id);
-      onAddLog?.(`Заявка подтверждена: ${propertyName(app.propertyId)}, ${app.tokenCount} долей`);
+      onAddLog?.(`Заявка подтверждена: ${propertyName(app.propertyId)}, ${app.tokenCount} ${plural(app.tokenCount, 'доля', 'доли', 'долей')}`);
       await load(status);
     } catch (err) {
       setActionError(err?.problem?.detail ?? err?.message ?? 'Не удалось подтвердить заявку.');
@@ -273,7 +275,7 @@ export default function Applications({ properties = [], investors = [], currency
       ) : (
         <div className="space-y-3">
           {visible.map((app) => {
-            const style = STATUS[app.status] ?? STATUS.Reserved;
+            const style = STATUS[app.status] ?? { label: app.status, icon: Clock, badge: 'bg-gray-300 text-gray-800 border-gray-400/40' };
             const StatusIcon = style.icon;
             const remaining = app.status === 'Reserved' ? timeLeft(app.reservedUntilUtc) : null;
             const lapsed = app.status === 'Reserved' && !remaining;

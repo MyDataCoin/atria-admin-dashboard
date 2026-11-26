@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { plural } from '../utils';
 import api from '../api';
 import { mapInvestorHoldingFromApi, mapKycStatus } from '../api/mappers';
 import { ShieldCheck, Search, Mail, ShieldAlert, ShieldQuestion, RefreshCw, Loader2 } from 'lucide-react';
@@ -180,7 +181,7 @@ export default function UsersAndKyc({
             </thead>
             <tbody className="divide-y divide-gray-50">
               {filteredInvestors.map((inv) => {
-                const totalTokens = (inv.holdings || []).reduce((sum, h) => sum + (h.tokensOwned || 0), 0);
+                const totalTokens = inv.totalTokens ?? (inv.holdings || []).reduce((sum, h) => sum + (h.tokensOwned || 0), 0);
 
                 return (
                   <tr
@@ -211,7 +212,12 @@ export default function UsersAndKyc({
                           <ShieldQuestion size={11} /> KYC не начат
                         </span>
                       )}
-                      {inv.kycStatus !== 'Approved' && inv.kycStatus !== 'NotStarted' && (
+                      {inv.kycStatus === 'Pending' && (
+                        <span className="inline-flex items-center gap-1 bg-sky-50 text-sky-700 border border-sky-100 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
+                          <ShieldQuestion size={11} /> На проверке
+                        </span>
+                      )}
+                      {inv.kycStatus === 'Failed' && (
                         <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
                           <ShieldAlert size={11} /> Не пройден
                         </span>
@@ -291,7 +297,7 @@ export default function UsersAndKyc({
                       <span className="text-[9px] uppercase tracking-wider text-gray-400 font-bold font-mono">Приобретенные доли (RWA Portfolio)</span>
                       {Array.isArray(portfolio) && portfolio.length > 0 && (
                         <span className="text-[9px] font-mono text-gray-500">
-                          Итого: {portfolio.reduce((s, h) => s + (h.tokensOwned || 0), 0).toLocaleString()} ATR-S · {portfolio.length} об.
+                          Итого: {portfolio.reduce((s, h) => s + (h.tokensOwned || 0), 0).toLocaleString()} ATR-S · {portfolio.length} {plural(portfolio.length, 'объект', 'объекта', 'объектов')}
                         </span>
                       )}
                     </div>

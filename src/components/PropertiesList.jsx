@@ -35,7 +35,7 @@ import {
   BUILDING_AMENITIES,
 } from '../api/mappers';
 import PlacementPanel from './PlacementPanel';
-import { safeUrl } from '../utils';
+import { safeUrl, fmtPct, plural } from '../utils';
 import {
   Building, 
   MapPin, 
@@ -1338,11 +1338,13 @@ export default function PropertiesList({
           prop.status === 'active' ? 'bg-emerald-600 text-white' :
           prop.status === 'coming_soon' ? 'bg-sky-600 text-white' :
           prop.status === 'draft' ? 'bg-amber-500 text-white' :
+          prop.status === 'invalidated' ? 'bg-rose-700 text-white' :
           'bg-gray-500 text-white'
         }`}>
           {prop.status === 'active' ? 'В портфеле' :
            prop.status === 'coming_soon' ? 'Скоро в продаже' :
-           prop.status === 'draft' ? 'Черновик' : 'Распродан'}
+           prop.status === 'draft' ? 'Черновик' :
+           prop.status === 'invalidated' ? 'Аннулирован' : 'Распродан'}
         </span>
 
         {/* Paused badge — sales temporarily halted */}
@@ -1441,7 +1443,7 @@ export default function PropertiesList({
             <div className="mt-4">
               <div className="flex justify-between items-center text-[9px] font-mono mb-1">
                 <span className="uppercase tracking-wider text-gray-400 font-semibold">Продано долей</span>
-                <span className="font-bold text-gray-700">{sold.toFixed(2)}%</span>
+                <span className="font-bold text-gray-700">{fmtPct(sold)}</span>
               </div>
               <div className="w-full bg-gray-100 h-1.5 rounded overflow-hidden">
                 <div className="h-full bg-[#A38D6D] transition-all duration-500" style={{ width: `${sold}%` }} />
@@ -1914,7 +1916,7 @@ export default function PropertiesList({
                             <div className="mt-4">
                               <div className="flex justify-between items-center text-[10px] font-mono mb-1">
                                 <span className="uppercase tracking-wider text-gray-400 font-semibold">Продано долей</span>
-                                <span className="font-bold text-gray-700">{sold.toFixed(2)}%</span>
+                                <span className="font-bold text-gray-700">{fmtPct(sold)}</span>
                               </div>
                               <div className="w-full bg-gray-100 h-2 rounded overflow-hidden">
                                 <div className="h-full bg-[#A38D6D] transition-all duration-500" style={{ width: `${sold}%` }} />
@@ -2169,7 +2171,7 @@ export default function PropertiesList({
                               </div>
                               <div className="text-right shrink-0">
                                 <span className="font-bold text-[#A38D6D] block">
-                                  {h.tokens != null ? `${h.tokens.toLocaleString()} токенов` : formatMoney(h.amount, h.currency)}
+                                  {h.tokens != null ? `${h.tokens.toLocaleString('ru-RU')} ${plural(h.tokens, 'токен', 'токена', 'токенов')}` : formatMoney(h.amount, h.currency)}
                                 </span>
                                 <span className="text-[10px] text-gray-500 block">
                                   {weight != null ? `Доля: ${weight.toFixed(2)}%` : h.status || ''}
@@ -2183,30 +2185,7 @@ export default function PropertiesList({
                         )}
                       </div>
                     ) : (
-                      // ----- Demo fallback (endpoint unavailable) -----
-                      <div className="space-y-3 font-mono">
-                        {investors.filter(inv => inv.holdings.some(h => h.propertyId === selectedProp.id)).map(inv => {
-                          const holding = inv.holdings.find(h => h.propertyId === selectedProp.id);
-                          const weight = selectedProp.currentValuation > 0
-                            ? ((holding.tokensOwned * selectedProp.tokenPrice) / selectedProp.currentValuation) * 100
-                            : 0;
-                          return (
-                            <div key={inv.id} className="flex justify-between items-center p-3 border border-gray-50 bg-[#FBFBFA] rounded text-xs">
-                              <div className="text-left">
-                                <span className="font-bold text-gray-900 block font-serif">{inv.name}</span>
-                                <span className="text-xs text-gray-500 truncate max-w-[220px] block">{inv.walletAddress}</span>
-                              </div>
-                              <div className="text-right">
-                                <span className="font-bold text-[#A38D6D] block">{holding.tokensOwned.toLocaleString()} ATR-S</span>
-                                <span className="text-[10px] text-gray-500 block">Доля: {weight.toFixed(2)}%</span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                        {investors.filter(inv => inv.holdings.some(h => h.propertyId === selectedProp.id)).length === 0 && (
-                          <p className="text-xs text-gray-400 italic py-4">Инвесторы еще не приобрели доли в этом объекте.</p>
-                        )}
-                      </div>
+                      <p className="text-xs text-rose-500 italic py-4">Не удалось загрузить держателей этого объекта. Обновите страницу.</p>
                     )}
                   </div>
                 )}
@@ -3415,7 +3394,7 @@ export default function PropertiesList({
                       <div className="mt-4">
                         <div className="flex justify-between items-center text-[9px] font-mono mb-1">
                           <span className="uppercase tracking-wider text-gray-400 font-semibold">Продано долей по зданию</span>
-                          <span className="font-bold text-gray-700">{sold.toFixed(2)}%</span>
+                          <span className="font-bold text-gray-700">{fmtPct(sold)}</span>
                         </div>
                         <div className="w-full bg-gray-100 h-1.5 rounded overflow-hidden">
                           <div className="h-full bg-[#A38D6D]" style={{ width: `${sold}%` }} />

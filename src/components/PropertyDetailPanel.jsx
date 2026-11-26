@@ -10,7 +10,7 @@ import {
   isParkingUnitType,
   formatParkingSpot,
 } from '../api/mappers';
-import { safeUrl } from '../utils';
+import { safeUrl, fmtPct, plural } from '../utils';
 import { RoomBreakdown, CHARACTERISTIC_FIELDS } from './UnitEditor';
 
 // Тот же список, что и в форме, плюс назначение по документам: показываем ровно то, что можно
@@ -318,7 +318,7 @@ export default function PropertyDetailPanel({ property, buildingName = '', onClo
                     <div className="mt-4">
                       <div className="flex justify-between items-center text-[10px] font-mono mb-1">
                         <span className="uppercase tracking-wider text-gray-400 font-semibold">Продано долей</span>
-                        <span className="font-bold text-gray-700">{soldPct.toFixed(2)}%</span>
+                        <span className="font-bold text-gray-700">{fmtPct(soldPct)}</span>
                       </div>
                       <div className="w-full bg-gray-100 h-2 rounded overflow-hidden">
                         <div className="h-full bg-[#A38D6D] transition-all duration-500" style={{ width: `${soldPct}%` }} />
@@ -512,7 +512,7 @@ export default function PropertyDetailPanel({ property, buildingName = '', onClo
                         <div className="text-right shrink-0">
                           <span className="font-bold text-[#A38D6D] block">
                             {h.tokens != null
-                              ? `${h.tokens.toLocaleString('ru-RU')} долей`
+                              ? `${h.tokens.toLocaleString('ru-RU')} ${plural(h.tokens, 'доля', 'доли', 'долей')}`
                               : formatMoney(h.amount, h.currency)}
                           </span>
                           <span className="text-[10px] text-gray-500 block">

@@ -110,3 +110,27 @@ export async function copyToClipboard(text) {
     return false;
   }
 }
+
+
+/** Russian noun form for a count: plural(1,'помещение','помещения','помещений') -> 'помещение'. */
+export function plural(n, one, few, many) {
+  const a = Math.abs(Math.trunc(Number(n) || 0));
+  const m10 = a % 10;
+  const m100 = a % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+
+/**
+ * Percentage that never hides a real sale: 1 share of 109 294 is 0.0009%, which toFixed(1) prints
+ * as "0.0%" — reading as "nothing sold". Small non-zero values get enough digits to show, the
+ * tiniest read as "<0.01%".
+ */
+export function fmtPct(p) {
+  const v = Number(p) || 0;
+  if (v === 0) return '0%';
+  if (v < 0.01) return '<0.01%';
+  if (v < 1) return `${v.toFixed(2)}%`;
+  return `${v.toFixed(1)}%`;
+}

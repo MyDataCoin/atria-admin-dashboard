@@ -16,7 +16,7 @@ import {
   Lock,
 } from 'lucide-react';
 import api from '../api';
-import { formatVal } from '../utils';
+import { formatVal, plural } from '../utils';
 
 // A distribution is always computed against a frozen snapshot, never against live positions:
 // a trade settling mid-run must not change who gets paid or how much.
@@ -385,7 +385,7 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
                   <option value="">— выбрать срез —</option>
                   {snapshots.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {formatDateTime(s.snapshotAtUtc)} · {s.addressCount} адресов
+                      {formatDateTime(s.snapshotAtUtc)} · {s.addressCount} {plural(s.addressCount, 'адрес', 'адреса', 'адресов')}
                     </option>
                   ))}
                 </select>
@@ -535,7 +535,7 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
                 </span>
               </div>
               <h3 className="text-base font-serif font-bold text-gray-900 mt-1">
-                {run ? `${visibleItems.length} из ${items.length} держателей` : 'Распределение не выбрано'}
+                {run ? `${visibleItems.length} из ${items.length} ${plural(items.length, 'держателя', 'держателей', 'держателей')}` : 'Распределение не выбрано'}
               </h3>
             </div>
 

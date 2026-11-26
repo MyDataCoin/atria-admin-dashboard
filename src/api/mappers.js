@@ -23,6 +23,8 @@ function mapPropertyStatus(status, isActive) {
       return 'coming_soon';
     case 'draft':
       return 'draft';
+    case 'invalidated':
+      return 'invalidated';
     default:
       return isActive ? 'active' : 'draft';
   }
@@ -195,6 +197,8 @@ export function mapKycStatus(status) {
     case 'UnderReview':
     case 'Pending':
       return 'Pending';
+    case 'NotStarted':
+      return 'NotStarted';
     default:
       return 'Pending';
   }
@@ -228,6 +232,8 @@ export function mapInvestorFromApi(dto) {
     country: dto.nationality || dto.country || '—',
     // No holdings in the registry payload; kept empty so the UI's calculations are safe.
     holdings: Array.isArray(dto.holdings) ? dto.holdings : [],
+    // Shares held across all issues (active investments) — sent by the backend registry.
+    totalTokens: typeof dto.totalTokens === 'number' ? dto.totalTokens : null,
     _source: 'api',
   };
 }
@@ -273,7 +279,7 @@ export function mapHolderFromInvestment(dto, property = {}) {
     dto.tokens ??
     (dto.amount != null && tokenPrice ? Math.floor(dto.amount / tokenPrice) : null);
   return {
-    id: dto.id || dto.userId || dto.investmentId,
+    id: dto.id || dto.investorId || dto.userId || dto.investmentId,
     name: dto.fullName || dto.investorName || dto.name || dto.phoneNumber || dto.phone || 'Инвестор',
     walletAddress: dto.walletAddress || '',
     tokens,

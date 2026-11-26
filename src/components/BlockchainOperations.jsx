@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { plural } from '../utils';
 import {
   Cpu,
   CheckCircle2,
@@ -46,7 +47,7 @@ const TYPE_LABELS = {
   token_pause: 'Приостановка операций',
   token_unpause: 'Возобновление операций',
   token_burn: 'Сжигание долей',
-  token_forced_transfer: 'Принудительный перевод',
+  token_reduce_supply: 'Сокращение выпуска',
   collateral_report: 'Отчёт по обеспечению',
 };
 
@@ -216,12 +217,12 @@ export default function BlockchainOperations() {
                       </span>
                     </div>
                     <div className="text-[10px] text-gray-500 font-mono mt-1 truncate">
-                      {op.propertyName || '— объект не определён'}
+                      {op.propertyName || (op.walletAddress ? `кошелёк ${op.walletAddress.slice(0, 6)}…${op.walletAddress.slice(-4)}` : '— объект не определён')}
                       {op.investorId && (
                         <> {' · '}{op.investorName || `инвестор ${String(op.investorId).slice(0, 8)}…`}</>
                       )}
                       {op.tokenCount != null && (
-                        <> {' · '}{op.tokenCount.toLocaleString('ru-RU')} токен(ов)</>
+                        <> {' · '}{op.tokenCount.toLocaleString('ru-RU')} {plural(op.tokenCount, 'токен', 'токена', 'токенов')}</>
                       )}
                     </div>
                   </div>

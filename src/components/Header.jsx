@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, Clock, Info } from 'lucide-react';
+import { plural } from '../utils';
 
 export default function Header({ 
   onMenuToggle, 
@@ -80,7 +81,7 @@ export default function Header({
             Регистрация RWA
           </span>
           <span className="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-            {activePlacementsCount} АКТИВНЫХ ВЫПУСКОВ
+            {activePlacementsCount} {plural(activePlacementsCount, 'АКТИВНЫЙ ВЫПУСК', 'АКТИВНЫХ ВЫПУСКА', 'АКТИВНЫХ ВЫПУСКОВ')}
           </span>
         </div>
       </div>

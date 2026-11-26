@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { plural } from '../utils';
 import {
   ListChecks,
   Download,
@@ -163,7 +164,7 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
       // from what is mintable at that instant rather than from what this screen last saw.
       await api.whitelist.createMintList(propertyId, selected, note.trim() || undefined);
       onAddLog?.(
-        `Сформирован список на минт: ${selected.length || mintable.length} адресов`,
+        `Сформирован список на минт: ${selected.length || mintable.length} ${plural(selected.length || mintable.length, 'адрес', 'адреса', 'адресов')}`,
       );
       setNote('');
       await load(propertyId, status);
@@ -315,7 +316,7 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
             <div className="flex items-baseline justify-between">
               <h5 className="font-serif text-base font-bold text-gray-900">Заявки в whitelist</h5>
               <span className="text-[11px] font-mono text-gray-400">
-                {entries.length} заявок · готовых к минту — {mintable.length}
+                {entries.length} {plural(entries.length, 'заявка', 'заявки', 'заявок')} · готовых к минту — {mintable.length}
               </span>
             </div>
 
@@ -439,8 +440,8 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
                 {!propertyId
                   ? 'выберите выпуск — батч минтится на его контракте'
                   : selected.length > 0
-                    ? `${selected.length} заявок · ${fmtTokens(selectedTokens)} долей`
-                    : `все готовые: ${mintable.length} заявок`}
+                    ? `${selected.length} ${plural(selected.length, 'заявка', 'заявки', 'заявок')} · ${fmtTokens(selectedTokens)} ${plural(selectedTokens, 'доля', 'доли', 'долей')}`
+                    : `все готовые: ${mintable.length} ${plural(mintable.length, 'заявка', 'заявки', 'заявок')}`}
               </span>
               <button
                 type="button"
@@ -459,7 +460,7 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
           <section className="space-y-3">
             <div className="flex items-baseline justify-between">
               <h5 className="font-serif text-base font-bold text-gray-900">Списки на минт</h5>
-              <span className="text-[11px] font-mono text-gray-400">{mintLists.length} списков</span>
+              <span className="text-[11px] font-mono text-gray-400">{mintLists.length} {plural(mintLists.length, 'список', 'списка', 'списков')}</span>
             </div>
 
             {mintLists.length === 0 ? (
@@ -566,7 +567,7 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
 
                           {cancellingId === l.id && (
                             <tr className="border-t border-gray-100 bg-rose-50/40">
-                              <td colSpan={7} className="px-4 py-3">
+                              <td colSpan={8} className="px-4 py-3">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <input
                                     value={cancelReason}

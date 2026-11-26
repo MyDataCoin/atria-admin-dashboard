@@ -71,7 +71,7 @@ function userFromToken(token) {
     name: workspace?.name || p.email || p.role || (isSuper ? 'Super Admin' : 'Admin'),
     username: workspace?.username || p.email || (isSuper ? 'superadmin' : 'admin'),
     role: p.role,
-    avatar: workspace?.avatar || (isSuper ? 'SA' : (p.role || 'ADMIN')),
+    avatar: workspace?.avatar || (isSuper ? 'SA' : 'AD'),
   };
 }
 
@@ -94,7 +94,7 @@ async function loadCurrentUser(token) {
       fullName: me.fullName || '',
       name: displayName,
       role: me.role || base.role,
-      avatar: initialsOf(me.fullName) || base.avatar,
+      avatar: initialsOf(me.fullName) || (me.username || '').slice(0, 2).toUpperCase() || base.avatar,
       mustChangePassword: !!me.mustChangePassword,
     };
   } catch {

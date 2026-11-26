@@ -17,7 +17,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { formatVal } from '../utils';
+import { formatVal, plural, fmtPct } from '../utils';
 import PropertyDetailPanel from './PropertyDetailPanel';
 
 // Realtor tier from completed-deal count, relative to the leader:
@@ -400,11 +400,11 @@ export default function Overview({
                 {
                   label: 'В продаже',
                   value: `${salesGroups.length}`,
-                  hint: `${salesTotals.units} помещений`,
+                  hint: `${salesTotals.units} ${plural(salesTotals.units, 'помещение', 'помещения', 'помещений')}`,
                 },
                 {
                   label: 'Выкуплено долей',
-                  value: `${salesTotals.pct.toFixed(1)}%`,
+                  value: fmtPct(salesTotals.pct),
                   hint: `${salesTotals.sold.toLocaleString('ru-RU')} из ${salesTotals.total.toLocaleString('ru-RU')}`,
                 },
                 {
@@ -471,7 +471,7 @@ export default function Overview({
                             )}
                           </div>
                           <span className="text-[9px] font-mono text-gray-400 block mt-1 ml-6 truncate">
-                            {[g.city, g.isBuilding ? `${g.units.length} помещений в продаже` : 'отдельный объект']
+                            {[g.city, g.isBuilding ? `${g.units.length} ${plural(g.units.length, 'помещение', 'помещения', 'помещений')} в продаже` : 'отдельный объект']
                               .filter(Boolean)
                               .join(' · ')}
                           </span>
@@ -479,10 +479,10 @@ export default function Overview({
 
                         <div className="text-right shrink-0">
                           <span className={`text-lg font-mono font-bold ${isLeader ? 'text-emerald-700' : 'text-gray-900'}`}>
-                            {g.pct.toFixed(1)}%
+                            {fmtPct(g.pct)}
                           </span>
                           <span className="block text-[8px] font-mono text-gray-400">
-                            {g.sold.toLocaleString('ru-RU')} / {g.total.toLocaleString('ru-RU')} долей
+                            {g.sold.toLocaleString('ru-RU')} / {g.total.toLocaleString('ru-RU')} {plural(g.total, 'доли', 'долей', 'долей')}
                           </span>
                         </div>
                       </div>
@@ -504,7 +504,7 @@ export default function Overview({
                           </span>{' '}
                           из {Math.round(g.target).toLocaleString('ru-RU')} {g.currency}
                         </span>
-                        {g.shareOfRaised > 0 && (
+                        {g.shareOfRaised > 0 && salesGroups.length > 1 && (
                           <span className="text-gray-400">
                             {g.shareOfRaised.toFixed(0)}% всех продаж
                           </span>
@@ -512,18 +512,18 @@ export default function Overview({
                       </div>
 
                       {/* У здания интересен не только дом целиком, но и какая именно квартира тянет продажи. */}
-                      {g.isBuilding && g.best && (
+                      {g.isBuilding && g.best && g.units.length > 1 && (
                         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] ml-6">
                           <span className="text-gray-500">
                             Лучше всего:{' '}
                             <span className="font-bold text-gray-900">{g.best.name}</span>{' '}
-                            <span className="font-mono text-emerald-700">{g.best.pct.toFixed(1)}%</span>
+                            <span className="font-mono text-emerald-700">{fmtPct(g.best.pct)}</span>
                           </span>
                           {g.worst && (
                             <span className="text-gray-500">
                               Хуже всего:{' '}
                               <span className="font-bold text-gray-900">{g.worst.name}</span>{' '}
-                              <span className="font-mono text-gray-500">{g.worst.pct.toFixed(1)}%</span>
+                              <span className="font-mono text-gray-500">{fmtPct(g.worst.pct)}</span>
                             </span>
                           )}
                         </div>
@@ -549,7 +549,7 @@ export default function Overview({
                                 {u.name}
                               </span>
                               <span className="text-[10px] font-mono font-bold text-gray-600 shrink-0">
-                                {u.pct.toFixed(1)}%
+                                {fmtPct(u.pct)}
                               </span>
                             </div>
                             <div className="w-full bg-gray-200/70 h-1 rounded overflow-hidden">
@@ -634,7 +634,7 @@ export default function Overview({
                         />
                       </div>
                       <span className="text-[9px] font-mono font-bold text-gray-700 shrink-0">
-                        {pct.toFixed(0)}%
+                        {fmtPct(pct)}
                       </span>
                     </div>
                   </button>

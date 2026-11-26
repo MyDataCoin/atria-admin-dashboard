@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { plural } from '../utils';
 import {
   Users,
   Search,
@@ -20,7 +21,7 @@ const PURPOSES = [
   { id: 'Reporting', label: 'Для отчётности' },
 ];
 
-const SOURCE_LABEL = { OurRecords: 'Наши записи', Chain: 'Сеть' };
+const SOURCE_LABEL = { OurRecords: 'Наши записи', Chain: 'Сеть', TradingOperator: 'Торговый оператор' };
 
 function formatDateTime(iso) {
   if (!iso) return '—';
@@ -252,7 +253,7 @@ export default function HolderRegistry({ properties = [], investors = [], onOpen
                 <div className="flex items-baseline justify-between">
                   <h5 className="font-serif text-base font-bold text-gray-900">Текущие держатели</h5>
                   <span className="text-[11px] font-mono text-gray-400">
-                    {registry.length} адресов · {totalTokens.toLocaleString('ru-RU')} долей
+                    {registry.length} {plural(registry.length, 'адрес', 'адреса', 'адресов')} · {totalTokens.toLocaleString('ru-RU')} {plural(totalTokens, 'доля', 'доли', 'долей')}
                   </span>
                 </div>
 
