@@ -30,6 +30,10 @@ const STATUS = {
   Excluded: { label: 'Выбыл', icon: XCircle, badge: 'bg-gray-400 text-white border-gray-500/40' },
 };
 
+// Заявка одобрена, и платформа уже выпускает её доли сама (см. «Операции в сети»). Собирать её в
+// список на минт нельзя — доли выпустились бы дважды, и бэкенд такой список отклонит.
+const PLATFORM_MINTING = { label: 'Минтится платформой', icon: Hourglass, badge: 'bg-violet-600 text-white border-violet-700/40' };
+
 const FILTERS = [
   { id: 'Ready', label: 'Готовы к минту' },
   { id: 'Pending', label: 'Ждут одобрения' },
@@ -138,7 +142,7 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
 
   // Only these can go into a batch: approved, not already in one, and with an address to mint to.
   const mintable = useMemo(
-    () => entries.filter((e) => e.status === 'Ready' && walletOf(e)),
+    () => entries.filter((e) => e.status === 'Ready' && !e.platformMinting && walletOf(e)),
     [entries, walletOf],
   );
 
@@ -350,9 +354,10 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
                   </thead>
                   <tbody>
                     {entries.map((e) => {
-                      const meta = STATUS[e.status] ?? STATUS.Pending;
+                      const platform = e.platformMinting && (e.status === 'Ready' || e.status === 'Pending');
+                      const meta = platform ? PLATFORM_MINTING : STATUS[e.status] ?? STATUS.Pending;
                       const Icon = meta.icon;
-                      const selectable = e.status === 'Ready' && Boolean(walletOf(e));
+                      const selectable = e.status === 'Ready' && !e.platformMinting && Boolean(walletOf(e));
 
                       return (
                         <tr key={e.id} className="border-t border-gray-100">
@@ -363,7 +368,7 @@ export default function Whitelist({ properties = [], investors = [], onOpenInves
                               onChange={() => toggle(e.id)}
                               disabled={!selectable}
                               className="cursor-pointer accent-[#A38D6D] disabled:cursor-not-allowed"
-                              title={selectable ? 'Включить в список на минт' : 'Заявка не готова к минту'}
+                              title={selectable ? 'Включить в список на минт' : platform ? 'Доли выпускает платформа — в список не нужно' : 'Заявка не готова к минту'}
                             />
                           </td>
                           <td className="px-4 py-3">

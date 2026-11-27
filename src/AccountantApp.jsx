@@ -1,25 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Wallet, CalendarRange, Users2 } from 'lucide-react';
+import { CalendarRange, Users2 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import OperatingPeriodsPanel from './components/OperatingPeriodsPanel';
-import PayoutsAndInvestors from './components/PayoutsAndInvestors';
 import HolderRegistry from './components/HolderRegistry';
 import api from './api';
 import { mapPropertyFromApi } from './api/mappers';
 
 // Рабочее место бухгалтера управляющей компании (роль Finance на бэкенде).
 //
-// Разделов ровно три, и это не урезанная админка «на всякий случай»: бэкенд действительно пускает
+// Разделов ровно два, и это не урезанная админка «на всякий случай»: бэкенд действительно пускает
 // Finance только сюда. Показывать пункты, которые ответят 403, — худший вид интерфейса: человек
 // видит раздел, жмёт и упирается в ошибку без объяснения.
 //
-// Что делает бухгалтер: вносит отчётные периоды (сколько объект заработал и потратил), готовит
-// выплаты из подтверждённых периодов и сверяется с реестром держателей. Подтверждает периоды НЕ он —
-// это делает второй человек, и бэкенд это требует.
+// Что делает бухгалтер: вносит отчётные периоды (сколько объект заработал и потратил) и сверяется
+// с реестром держателей. Выплаты проводит админ — бэкенд пускает к ним только роль Admin.
+// Подтверждает периоды НЕ бухгалтер — это делает второй человек, и бэкенд это требует.
 const MENU = [
   { id: 'periods', label: 'Отчётные периоды', icon: CalendarRange },
-  { id: 'payouts', label: 'Выплаты', icon: Wallet },
   { id: 'registry', label: 'Реестр держателей', icon: Users2 },
 ];
 
@@ -45,10 +43,8 @@ export default function AccountantApp({ currentUser, onLogout }) {
 
   const renderSection = () => {
     switch (currentSection) {
-      case 'payouts':
-        return <PayoutsAndInvestors properties={properties} investors={[]} currency="KGS" />;
       case 'registry':
-        return <HolderRegistry properties={properties} investors={[]} />;
+        return <HolderRegistry properties={properties} investors={[]} readOnly />;
       default:
         return (
           <OperatingPeriodsPanel properties={properties} currentUserId={currentUser?.id} />

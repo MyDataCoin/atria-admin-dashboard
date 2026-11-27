@@ -42,7 +42,8 @@ const sharePercent = (share) => `${(Number(share ?? 0) * 100).toFixed(4)} %`;
  *
  * The register is per issue, so everything here hangs off the selected property.
  */
-export default function HolderRegistry({ properties = [], investors = [], onOpenInvestor, onAddLog }) {
+// readOnly — для бухгалтера: реестр он читает, а срез снимает только админ (бэкенд ответит 403).
+export default function HolderRegistry({ properties = [], investors = [], onOpenInvestor, onAddLog, readOnly = false }) {
   const [propertyId, setPropertyId] = useState(properties[0]?.id ?? '');
   const [search, setSearch] = useState('');
 
@@ -214,6 +215,7 @@ export default function HolderRegistry({ properties = [], investors = [], onOpen
               <RefreshCw size={14} />
             </button>
 
+            {!readOnly && (
             <div className="ml-auto flex items-center gap-2">
               <select
                 value={purpose}
@@ -234,6 +236,7 @@ export default function HolderRegistry({ properties = [], investors = [], onOpen
                 Снять срез
               </button>
             </div>
+            )}
           </form>
 
           {loading ? (
