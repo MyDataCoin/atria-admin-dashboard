@@ -17,6 +17,7 @@ import Header from './components/Header';
 import Overview from './components/Overview';
 import PropertiesList from './components/PropertiesList';
 import PayoutsAndInvestors from './components/PayoutsAndInvestors';
+import OperatingPeriodsPanel from './components/OperatingPeriodsPanel';
 import UsersAndKyc from './components/UsersAndKyc';
 import NewsAndReports from './components/NewsAndReports';
 import ActivitiesTimeline from './components/ActivitiesTimeline';
@@ -408,9 +409,15 @@ export default function AdminApp({ currentUser, onLogout }) {
             properties={properties}
             investors={investors}
             currency={currency}
+            currentUserId={currentUser?.id}
             onAddLog={handleAddAuditLog}
           />
         );
+      case 'periods':
+        // Подтверждает период не тот, кто его внёс: бухгалтер вносит цифры, админ проверяет и
+        // подтверждает. Без этого раздела у админа не было способа подтвердить период — а без
+        // подтверждённого периода нельзя объявить ни одного дивиденда.
+        return <OperatingPeriodsPanel properties={properties} currentUserId={currentUser?.id} />;
       case 'users':
         return (
           <div className="space-y-4">

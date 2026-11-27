@@ -16,6 +16,7 @@ import {
   Lock,
 } from 'lucide-react';
 import api from '../api';
+import CriticalApprovals from './CriticalApprovals';
 import { formatVal, plural } from '../utils';
 
 // A distribution is always computed against a frozen snapshot, never against live positions:
@@ -63,7 +64,7 @@ const shortId = (id) => (id ? `${String(id).slice(0, 8)}…` : '—');
  * person approves it, and records what each payment came back with. The platform still does not move
  * money; what it holds is what is owed, who authorised it, and the evidence it was paid.
  */
-export default function PayoutsAndInvestors({ properties = [], investors = [], currency = 'KGS', onAddLog }) {
+export default function PayoutsAndInvestors({ properties = [], investors = [], currency = 'KGS', currentUserId, onAddLog }) {
   const [propertyId, setPropertyId] = useState('');
   const [snapshots, setSnapshots] = useState([]);
   const [selectedSnapshotId, setSelectedSnapshotId] = useState('');
@@ -72,6 +73,13 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
   const [method, setMethod] = useState('BankTransfer');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  // Дивиденд объявляется из подтверждённого отчётного периода и не может превышать его чистый доход:
+  // без периода бэкенд отказывает (payout.periodRequired), так что выбор периода — часть формы.
+  const [periods, setPeriods] = useState([]);
+  const [periodId, setPeriodId] = useState('');
+  // Открытый запрос на второе подтверждение по выбранному распределению, если он есть.
+  const [pendingApproval, setPendingApproval] = useState(null);
+  const [approvalsKey, setApprovalsKey] = useState(0);
 
   const [runs, setRuns] = useState([]);
   const [selectedRunId, setSelectedRunId] = useState('');
@@ -98,12 +106,16 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
     setSelectedRunId('');
     setSelectedSnapshotId('');
     try {
-      const [allSnapshots, allRuns] = await Promise.all([
+      const [allSnapshots, allRuns, allPeriods] = await Promise.all([
         api.holders.snapshots(id),
         api.payouts.list(id),
+        api.operatingPeriods.list(id).catch(() => []),
       ]);
       setSnapshots((allSnapshots ?? []).filter((s) => s.purpose === PAYOUT_PURPOSE));
       setRuns(allRuns ?? []);
+      const confirmed = (allPeriods ?? []).filter((p) => p.status === 'confirmed');
+      setPeriods(confirmed);
+      setPeriodId(confirmed[0]?.id ?? '');
     } catch (err) {
       fail(err, 'Не удалось загрузить срезы и распределения.');
     } finally {
@@ -115,16 +127,31 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
     loadForProperty(propertyId);
   }, [propertyId, loadForProperty]);
 
+  const loadPendingApproval = async (runId) => {
+    if (!runId) {
+      setPendingApproval(null);
+      return;
+    }
+    try {
+      const pending = (await api.governance.pending()) ?? [];
+      setPendingApproval(pending.find((a) => a.kind === 'PayoutRun' && a.targetId === runId) ?? null);
+    } catch {
+      setPendingApproval(null);
+    }
+  };
+
   const openRun = async (id) => {
     setSelectedRunId(id);
     setError(null);
+    setPendingApproval(null);
     if (!id) {
       setDetail(null);
       return;
     }
     setBusy('open');
     try {
-      setDetail(await api.payouts.get(id));
+      const [runDetail] = await Promise.all([api.payouts.get(id), loadPendingApproval(id)]);
+      setDetail(runDetail);
     } catch (err) {
       fail(err, 'Не удалось открыть распределение.');
     } finally {
@@ -142,6 +169,7 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
     ]);
     setRuns(allRuns ?? []);
     if (current) setDetail(current);
+    await loadPendingApproval(selectedRunId);
   };
 
   const takeSnapshot = async () => {
@@ -174,6 +202,7 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
         declaredAmount: Number(amount),
         currency,
         note: note.trim() || null,
+        operatingPeriodId: kind === 'Dividend' ? periodId : null,
       });
       onAddLog?.(
         'Расчёт распределения',
@@ -200,6 +229,8 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
         'Запрошено подтверждение выплаты',
         `Распределение по объекту «${propertyName(propertyId)}» отправлено на второе подтверждение.`
       );
+      await loadPendingApproval(selectedRunId);
+      setApprovalsKey((k) => k + 1);
     } catch (err) {
       fail(err, 'Не удалось запросить подтверждение.');
     } finally {
@@ -266,7 +297,13 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
     setBusy('cancel');
     try {
       await api.payouts.cancel(selectedRunId, reason.trim());
+      // Отмена дивиденда возвращает доход периода — он снова доступен для распределения.
+      const allPeriods = await api.operatingPeriods.list(propertyId).catch(() => []);
+      const confirmed = (allPeriods ?? []).filter((p) => p.status === 'confirmed');
+      setPeriods(confirmed);
+      if (!periodId) setPeriodId(confirmed[0]?.id ?? '');
       await refresh();
+      setApprovalsKey((k) => k + 1);
     } catch (err) {
       fail(err, 'Не удалось отменить распределение.');
     } finally {
@@ -313,7 +350,13 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
     );
   });
 
-  const canCreate = selectedSnapshotId && Number(amount) > 0 && busy !== 'create';
+  const period = periods.find((p) => p.id === periodId) ?? null;
+  const overPeriod = kind === 'Dividend' && period && Number(amount) > Number(period.netIncome);
+  const canCreate =
+    selectedSnapshotId
+    && Number(amount) > 0
+    && busy !== 'create'
+    && (kind !== 'Dividend' || (period && !overPeriod));
 
   return (
     <div className="space-y-8 font-sans text-left">
@@ -338,6 +381,16 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
           <AlertTriangle size={14} />
           <span>{error}</span>
         </div>
+      )}
+
+      {currentUserId && (
+      <CriticalApprovals
+        key={approvalsKey}
+        currentUserId={currentUserId}
+        kinds={['PayoutRun']}
+        emptyHidden
+        onDecided={() => refresh().catch(() => {})}
+      />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -439,6 +492,44 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
               </div>
             </div>
 
+            {kind === 'Dividend' && (
+              <div>
+                <label className="block text-[8px] uppercase font-bold text-gray-400 tracking-wider mb-1">
+                  Отчётный период (источник дохода)
+                </label>
+                <select
+                  value={periodId}
+                  onChange={(e) => setPeriodId(e.target.value)}
+                  disabled={loading}
+                  id="payout-period"
+                  className="w-full p-2.5 border border-gray-200 bg-white text-gray-900 focus:outline-none focus:border-[#A38D6D] font-mono"
+                >
+                  {periods.length === 0 && <option value="">Нет подтверждённых периодов</option>}
+                  {periods.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {new Date(p.startUtc).toLocaleDateString('ru-RU')} – {new Date(p.endUtc).toLocaleDateString('ru-RU')}
+                      {' · чистый доход '}{formatVal(p.netIncome, p.currency, true)}
+                    </option>
+                  ))}
+                </select>
+                {!loading && periods.length === 0 && (
+                  <p className="mt-1 text-[10px] text-gray-400">
+                    Доход распределяется только из подтверждённого отчётного периода. Его вносит
+                    бухгалтер, а подтверждает другой человек — раздел «Отчётные периоды».
+                  </p>
+                )}
+                {period && (
+                  <button
+                    type="button"
+                    onClick={() => setAmount(String(period.netIncome))}
+                    className="mt-1 text-[10px] text-[#A38D6D] hover:underline cursor-pointer"
+                  >
+                    Подставить весь чистый доход: {formatVal(period.netIncome, period.currency, true)}
+                  </button>
+                )}
+              </div>
+            )}
+
             <div>
               <label className="block text-[8px] uppercase font-bold text-gray-400 tracking-wider mb-1">
                 Сумма к распределению
@@ -452,6 +543,11 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
                 id="payout-amount"
                 className="w-full p-2.5 border border-gray-200 bg-white text-gray-900 focus:outline-none focus:border-[#A38D6D] font-mono font-bold"
               />
+              {overPeriod && (
+                <p className="mt-1 text-[10px] text-rose-600">
+                  Больше чистого дохода периода ({formatVal(period.netIncome, period.currency, true)}).
+                </p>
+              )}
             </div>
 
             <div>
@@ -584,6 +680,7 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
                 <div className="flex items-center gap-2">
                   {run.status === 'Draft' && (
                     <>
+                      {!pendingApproval && (
                       <button
                         type="button"
                         onClick={requestApproval}
@@ -594,6 +691,7 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
                         {busy === 'approval' ? <Loader2 size={11} className="animate-spin" /> : <ShieldCheck size={11} />}
                         Запросить подтверждение
                       </button>
+                      )}
                       <button
                         type="button"
                         onClick={cancelRun}
@@ -624,8 +722,12 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
               {run.status === 'Draft' && (
                 <div className="flex items-start gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-[11px] text-gray-600">
                   <Lock size={12} className="mt-0.5 shrink-0" />
-                  Расчёт готов, но никого ни к чему не обязывает. Отметки о выплате станут доступны
-                  после того, как распределение подтвердит второй человек.
+                  {pendingApproval
+                    ? `Ждёт второго подтверждения (запрошено ${formatDateTime(pendingApproval.requestedAtUtc)}). `
+                      + (pendingApproval.requestedByUserId === currentUserId
+                        ? 'Подтвердить должен другой администратор или суперадмин.'
+                        : 'Подтвердить можно в блоке «Ожидают второго подтверждения» выше.')
+                    : 'Расчёт готов, но никого ни к чему не обязывает. Запросите подтверждение — отметки о выплате станут доступны, когда его подтвердит второй человек.'}
                 </div>
               )}
 

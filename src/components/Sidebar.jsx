@@ -14,7 +14,8 @@ import {
   Award,
   X,
   HelpCircle,
-  Coins
+  Coins,
+  CalendarRange
 } from 'lucide-react';
 
 export default function Sidebar({ 
@@ -40,6 +41,7 @@ export default function Sidebar({
     { id: 'whitelist', label: 'Whitelist & Минт', icon: ListChecks },
     { id: 'registry', label: 'Реестр держателей', icon: Users2 },
     { id: 'operations', label: 'Операции в сети', icon: Cpu },
+    { id: 'periods', label: 'Отчётные периоды', icon: CalendarRange },
     { id: 'investors', label: 'Выплаты & Инвесторы', icon: Wallet },
     { id: 'users', label: 'Пользователи & KYC/AML', icon: Users },
     { id: 'support', label: 'Поддержка & Тикеты', icon: HelpCircle },

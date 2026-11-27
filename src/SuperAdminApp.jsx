@@ -8,6 +8,7 @@ import {
   mapAppealFromApi,
 } from './api/mappers';
 import PasswordInput from './components/PasswordInput';
+import CriticalApprovals from './components/CriticalApprovals';
 import {
   ShieldAlert,
   Ban,
@@ -360,6 +361,10 @@ export default function SuperAdminApp({ currentUser, onLogout }) {
             ⚠ {error}
           </div>
         )}
+
+        {/* Выплаты и блокировки, которые админ не может провести в одиночку. Суперадмин — второй
+            человек: в системе один админ, и без этого блока его запрос было бы некому подтвердить. */}
+        <CriticalApprovals currentUserId={currentUser?.id} />
 
         {/* Tabs + search */}
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
