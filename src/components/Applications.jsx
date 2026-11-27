@@ -29,6 +29,7 @@ const STATUS = {
 };
 
 const FILTERS = [
+  { id: '', label: 'Все' },
   { id: 'Reserved', label: 'Ждут решения' },
   { id: 'Active', label: 'Активные' },
   { id: 'Annulled', label: 'Аннулированные' },
@@ -36,7 +37,6 @@ const FILTERS = [
   { id: 'Cancelled', label: 'Отменённые' },
   { id: 'Rejected', label: 'Отклонённые' },
   { id: 'Withdrawn', label: 'Отозванные' },
-  { id: '', label: 'Все' },
 ];
 
 function formatDateTime(iso) {
@@ -114,7 +114,7 @@ function PaymentLine({ invoice, status }) {
  */
 export default function Applications({ properties = [], investors = [], currency = 'KGS', onAddLog }) {
   const [applications, setApplications] = useState([]);
-  const [status, setStatus] = useState('Reserved');
+  const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
