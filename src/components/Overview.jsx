@@ -32,12 +32,17 @@ function realtorTier(closedDeals, maxClosed) {
   return { label: 'Новичок', cls: 'bg-gray-50 text-gray-500 border-gray-200', Icon: Sparkles };
 }
 
+// Суммы денег — с копейками, когда они есть: округление до целых прячет недоплату в 1,14 сом.
+const money = (value) =>
+  Number(value || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+
 export default function Overview({
   stats,
   properties,
   buildings = [],
   placements,
   payouts,
+  receivedByProperty = null,
   realtors = [],
   realtorsLoading = false,
   realtorsError = '',
@@ -89,7 +94,7 @@ export default function Overview({
       label: 'Объем инвестиций RWA',
       // Real invested volume from the backend, already in its own currency — shown as-is
       // (not through formatVal, which would apply an FX rate and inflate it).
-      value: `${Math.round(stats.totalInvestedVolume || 0).toLocaleString('ru-RU')} ${stats.investedCurrency || currency}`,
+      value: `${money(stats.totalInvestedVolume)} ${stats.investedCurrency || currency}`,
       icon: Coins,
       desc: 'Привлеченный капитал',
       subtext: `${stats.totalInvestors} инвесторов в реестре`,
@@ -155,7 +160,9 @@ export default function Overview({
         name: unitLabel(p),
         sold,
         total,
-        raised: sold * price,
+        // Привлечено — сколько денег реально пришло по активным заявкам, а не проданные доли по цене:
+        // принятая недоплата уменьшает сумму, а зарезервированная заявка ещё ничего не принесла.
+        raised: receivedByProperty ? (receivedByProperty[p.id] ?? 0) : sold * price,
         target: total * price,
         pct: total > 0 ? (sold / total) * 100 : 0,
       });
@@ -189,7 +196,7 @@ export default function Overview({
       ...g,
       shareOfRaised: raisedAll > 0 ? (g.raised / raisedAll) * 100 : 0,
     }));
-  }, [properties, buildingNameById, currency]);
+  }, [properties, buildingNameById, currency, receivedByProperty]);
 
   // Итог по всем объектам в продаже — шапка блока.
   const salesTotals = useMemo(() => {
@@ -409,7 +416,7 @@ export default function Overview({
                 },
                 {
                   label: 'Привлечено',
-                  value: `${Math.round(salesTotals.raised).toLocaleString('ru-RU')} ${salesTotals.currency}`,
+                  value: `${money(salesTotals.raised)} ${salesTotals.currency}`,
                   hint: `цель ${Math.round(salesTotals.target).toLocaleString('ru-RU')} ${salesTotals.currency}`,
                 },
               ].map((m) => (
@@ -500,7 +507,7 @@ export default function Overview({
                         <span>
                           Привлечено{' '}
                           <span className="font-bold text-gray-900">
-                            {Math.round(g.raised).toLocaleString('ru-RU')} {g.currency}
+                            {money(g.raised)} {g.currency}
                           </span>{' '}
                           из {Math.round(g.target).toLocaleString('ru-RU')} {g.currency}
                         </span>
@@ -560,7 +567,7 @@ export default function Overview({
                             </div>
                             <span className="text-[8px] text-gray-400 font-mono mt-0.5 block">
                               {u.sold.toLocaleString('ru-RU')} / {u.total.toLocaleString('ru-RU')} долей ·{' '}
-                              {Math.round(u.raised).toLocaleString('ru-RU')} {g.currency}
+                              {money(u.raised)} {g.currency}
                             </span>
                           </div>
                         ))}

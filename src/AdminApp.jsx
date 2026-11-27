@@ -60,6 +60,9 @@ export default function AdminApp({ currentUser, onLogout }) {
   // Здания нужны сводке: доли выпускаются на помещение, а продаётся в глазах оператора — дом.
   const [buildings, setBuildings] = useState([]);
   const [investors, setInvestors] = useState([]);
+  // Деньги, реально пришедшие по активным заявкам, по объектам: принятая недоплата делает их меньше
+  // цены долей. null — пока не загружено (сводка тогда считает по цене).
+  const [receivedByProperty, setReceivedByProperty] = useState(null);
   const [investorsLoading, setInvestorsLoading] = useState(false);
   const [investorsError, setInvestorsError] = useState('');
   const [realtors, setRealtors] = useState([]);
@@ -98,6 +101,19 @@ export default function AdminApp({ currentUser, onLogout }) {
   useEffect(() => {
     loadProperties();
   }, [loadProperties]);
+
+  useEffect(() => {
+    api.investments
+      .list({ status: 'Active', take: 500 })
+      .then((list) => {
+        const byProperty = {};
+        for (const inv of list ?? []) {
+          byProperty[inv.propertyId] = (byProperty[inv.propertyId] ?? 0) + Number(inv.receivedKgs ?? inv.amount ?? 0);
+        }
+        setReceivedByProperty(byProperty);
+      })
+      .catch(() => setReceivedByProperty(null));
+  }, []);
 
   useEffect(() => {
     api.buildings
@@ -288,6 +304,7 @@ export default function AdminApp({ currentUser, onLogout }) {
       case 'dashboard':
         return (
           <Overview
+            receivedByProperty={receivedByProperty}
             stats={{
               // Every figure is derived from what the API returned. Nothing carries over from a
               // seed object, so an empty dashboard reads as empty rather than as someone's demo.
@@ -300,10 +317,12 @@ export default function AdminApp({ currentUser, onLogout }) {
               // holdings' own currency (no FX conversion — the amounts are already in
               // that currency). Deriving it from placements overstated it, because the
               // backend's availableTokens don't track actual purchases.
-              totalInvestedVolume: investors.reduce(
-                (sum, inv) => sum + (inv.holdings || []).reduce((s, h) => s + (h.amount || 0), 0),
-                0
-              ),
+              totalInvestedVolume: receivedByProperty
+                ? Object.values(receivedByProperty).reduce((sum, v) => sum + v, 0)
+                : investors.reduce(
+                  (sum, inv) => sum + (inv.holdings || []).reduce((s, h) => s + (h.amount || 0), 0),
+                  0
+                ),
               investedCurrency:
                 investors.flatMap((inv) => inv.holdings || [])[0]?.currency || currency,
               // No payout module exists yet: reporting a distributed total would be inventing one.
