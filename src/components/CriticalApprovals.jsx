@@ -37,12 +37,16 @@ export default function CriticalApprovals({ currentUserId, kinds, onDecided, emp
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(null);
 
+  // Строка, а не массив: новый массив на каждый рендер перезапускал бы загрузку бесконечно.
+  const kindsKey = kinds ? kinds.join(',') : '';
+
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const all = (await api.governance.pending()) ?? [];
-      const visible = kinds ? all.filter((a) => kinds.includes(a.kind)) : all;
+      const wanted = kindsKey ? kindsKey.split(',') : null;
+      const visible = wanted ? all.filter((a) => wanted.includes(a.kind)) : all;
       setActions(visible);
 
       const runs = await Promise.all(
@@ -64,13 +68,13 @@ export default function CriticalApprovals({ currentUserId, kinds, onDecided, emp
           }),
       );
       setDetails(Object.fromEntries(runs));
-    } catch (e) {
+    } catch {
       setActions([]);
       setError('Не удалось загрузить запросы на подтверждение.');
     } finally {
       setLoading(false);
     }
-  }, [kinds?.join(',')]);
+  }, [kindsKey]);
 
   useEffect(() => {
     load();
