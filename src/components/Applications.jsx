@@ -75,11 +75,20 @@ function PaymentLine({ invoice, status }) {
       </p>
     );
   }
-  const amount = `${Number(invoice.payAmount).toLocaleString('ru-RU', { minimumFractionDigits: 2 })} ${invoice.token} (${invoice.network})`;
+  const tokenAmount = (value) =>
+    `${Number(value).toLocaleString('ru-RU', { minimumFractionDigits: 2 })} ${invoice.token} (${invoice.network})`;
+  const amount = tokenAmount(invoice.payAmount);
   if (invoice.status === 'paid') {
+    // Сколько реально пришло — не всегда сумма счёта: принятая недоплата списывается.
+    const shortfall = Number(invoice.shortfallKgs ?? 0);
     return (
       <p className="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2 text-xs text-emerald-800">
-        <span className="font-bold">Оплачено: </span>{amount}
+        <span className="font-bold">Оплачено: </span>{tokenAmount(invoice.receivedAmount ?? invoice.payAmount)}
+        {shortfall > 0 && (
+          <span className="text-amber-700">
+            {' · недоплата '}{shortfall.toLocaleString('ru-RU', { minimumFractionDigits: 2 })} сом списана
+          </span>
+        )}
         {invoice.transactionUrl && (
           <>
             {' · '}
