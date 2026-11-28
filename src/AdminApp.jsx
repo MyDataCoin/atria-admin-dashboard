@@ -63,6 +63,8 @@ export default function AdminApp({ currentUser, onLogout }) {
   // Деньги, реально пришедшие по активным заявкам, по объектам: принятая недоплата делает их меньше
   // цены долей. null — пока не загружено (сводка тогда считает по цене).
   const [receivedByProperty, setReceivedByProperty] = useState(null);
+  // Распределения по всем объектам — для карточки «Выплачено дивидендов». null — не загружено.
+  const [payoutRuns, setPayoutRuns] = useState(null);
   const [investorsLoading, setInvestorsLoading] = useState(false);
   const [investorsError, setInvestorsError] = useState('');
   const [realtors, setRealtors] = useState([]);
@@ -101,6 +103,21 @@ export default function AdminApp({ currentUser, onLogout }) {
   useEffect(() => {
     loadProperties();
   }, [loadProperties]);
+
+  useEffect(() => {
+    if (properties.length === 0) return undefined;
+    let cancelled = false;
+    Promise.all(properties.map((p) => api.payouts.list(p.id).catch(() => [])))
+      .then((lists) => {
+        if (!cancelled) setPayoutRuns(lists.flat());
+      })
+      .catch(() => {
+        if (!cancelled) setPayoutRuns(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [properties]);
 
   useEffect(() => {
     api.investments
@@ -325,8 +342,16 @@ export default function AdminApp({ currentUser, onLogout }) {
                 ),
               investedCurrency:
                 investors.flatMap((inv) => inv.holdings || [])[0]?.currency || currency,
-              // No payout module exists yet: reporting a distributed total would be inventing one.
-              payoutsDistributed: 0,
+              // Выплачено — то, что реально перечислено держателям по распределениям дохода. Возврат
+              // капитала — это деньги инвестора, а не дивиденд, и в эту сумму не входит.
+              payoutsDistributed: payoutRuns
+                ? payoutRuns
+                  .filter((r) => r.kind === 'Dividend')
+                  .reduce((sum, r) => sum + Number(r.paidAmount || 0), 0)
+                : null,
+              payoutRunsCount: payoutRuns
+                ? payoutRuns.filter((r) => r.kind === 'Dividend' && Number(r.paidAmount || 0) > 0).length
+                : 0,
               // Share of investors whose verification actually passed; no investors, no rate.
               kycVerificationRate: investors.length === 0
                 ? null

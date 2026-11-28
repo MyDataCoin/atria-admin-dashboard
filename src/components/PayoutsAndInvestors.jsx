@@ -351,7 +351,15 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
   });
 
   const period = periods.find((p) => p.id === periodId) ?? null;
-  const overPeriod = kind === 'Dividend' && period && Number(amount) > Number(period.netIncome);
+  // Держателям принадлежат только проданные доли; доход непроданных остаётся у эмитента. Поэтому
+  // потолок дивиденда — их доля чистого дохода: доход × доли в срезе / все доли выпуска.
+  const selectedSnapshot = snapshots.find((s) => s.id === selectedSnapshotId) ?? null;
+  const issueTokens = Number(properties.find((p) => p.id === propertyId)?.totalTokens ?? 0);
+  const holdersShare = period && selectedSnapshot && issueTokens > 0
+    ? Math.floor((Number(period.netIncome) * Number(selectedSnapshot.totalTokens) / issueTokens) * 100) / 100
+    : null;
+  const cap = holdersShare ?? (period ? Number(period.netIncome) : null);
+  const overPeriod = kind === 'Dividend' && cap != null && Number(amount) > cap;
   const canCreate =
     selectedSnapshotId
     && Number(amount) > 0
@@ -518,14 +526,26 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
                     бухгалтер, а подтверждает другой человек — раздел «Отчётные периоды».
                   </p>
                 )}
-                {period && (
-                  <button
-                    type="button"
-                    onClick={() => setAmount(String(period.netIncome))}
-                    className="mt-1 text-[10px] text-[#A38D6D] hover:underline cursor-pointer"
-                  >
-                    Подставить весь чистый доход: {formatVal(period.netIncome, period.currency, true)}
-                  </button>
+                {period && holdersShare != null && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setAmount(String(holdersShare))}
+                      className="mt-1 text-[10px] text-[#A38D6D] hover:underline cursor-pointer"
+                    >
+                      Подставить долю держателей: {formatVal(holdersShare, period.currency, true)}
+                    </button>
+                    <p className="mt-0.5 text-[10px] text-gray-400">
+                      Держателям принадлежит {Number(selectedSnapshot.totalTokens).toLocaleString('ru-RU')} из{' '}
+                      {issueTokens.toLocaleString('ru-RU')} долей — их часть чистого дохода{' '}
+                      {formatVal(period.netIncome, period.currency, true)}. Доход непроданных долей остаётся у эмитента.
+                    </p>
+                  </>
+                )}
+                {period && holdersShare == null && (
+                  <p className="mt-1 text-[10px] text-gray-400">
+                    Выберите срез реестра — по нему посчитается доля держателей в чистом доходе.
+                  </p>
                 )}
               </div>
             )}
@@ -545,7 +565,9 @@ export default function PayoutsAndInvestors({ properties = [], investors = [], c
               />
               {overPeriod && (
                 <p className="mt-1 text-[10px] text-rose-600">
-                  Больше чистого дохода периода ({formatVal(period.netIncome, period.currency, true)}).
+                  {holdersShare != null
+                    ? `Больше доли держателей в доходе периода (${formatVal(holdersShare, period.currency, true)}).`
+                    : `Больше чистого дохода периода (${formatVal(period.netIncome, period.currency, true)}).`}
                 </p>
               )}
             </div>

@@ -116,12 +116,18 @@ export default function Overview({
     {
       id: 'payouts',
       label: 'Выплачено дивидендов',
-      // The payout module does not exist yet, so there is nothing distributed to report. Showing a
-      // number here would be inventing one; the card stays, empty and honest, until it is built.
-      value: '—',
+      // Сумма, реально перечисленная держателям по распределениям дохода. Пока выплат не было —
+      // честный ноль с пояснением, а не прочерк «модуль не подключён».
+      value: stats.payoutsDistributed == null
+        ? '—'
+        : `${money(stats.payoutsDistributed)} ${stats.investedCurrency || currency}`,
       icon: Wallet,
-      desc: 'Дистрибуция рентного дохода',
-      subtext: 'Модуль выплат ещё не подключён',
+      desc: 'Распределение арендного дохода',
+      subtext: stats.payoutsDistributed == null
+        ? 'Нет данных о выплатах'
+        : stats.payoutRunsCount > 0
+          ? `${stats.payoutRunsCount} ${stats.payoutRunsCount === 1 ? 'распределение' : stats.payoutRunsCount < 5 ? 'распределения' : 'распределений'}`
+          : 'Выплат ещё не было',
       color: 'border-l-4 border-blue-600'
     }
   ];
