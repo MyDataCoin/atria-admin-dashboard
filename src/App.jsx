@@ -371,7 +371,7 @@ export default function App() {
             <input
               type="text"
               required
-              placeholder="например: admin или realtor"
+              placeholder="логин сотрудника"
               value={loginUser}
               onChange={(e) => setLoginUser(e.target.value)}
               className="w-full p-3 bg-white/5 border border-white/10 focus:border-[#A38D6D] text-white focus:outline-none rounded font-mono"
