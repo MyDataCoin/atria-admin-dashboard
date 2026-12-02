@@ -134,9 +134,12 @@ export default function Applications({ properties = [], investors = [], currency
   const investorName = (id) =>
     investors.find((i) => i.id === id)?.name ?? investors.find((i) => i.id === id)?.fullName ?? null;
 
-  const load = useCallback(async (nextStatus) => {
-    setLoading(true);
-    setLoadError(null);
+  // quiet — фоновое обновление: без спиннера и без сброса ошибки на экране.
+  const load = useCallback(async (nextStatus, { quiet = false } = {}) => {
+    if (!quiet) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
       const [apps, invs] = await Promise.all([
         api.investments.list({ status: nextStatus || undefined, take: 200 }),
@@ -152,14 +155,23 @@ export default function Applications({ properties = [], investors = [], currency
       }
       setInvoices(latest);
     } catch (err) {
-      setLoadError(err?.problem?.detail ?? err?.message ?? 'Не удалось загрузить заявки.');
+      if (!quiet) setLoadError(err?.problem?.detail ?? err?.message ?? 'Не удалось загрузить заявки.');
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     load(status);
+  }, [load, status]);
+
+  // Оплата приходит сама (крипто-счёт закрывается автоматически) — очередь обновляется без F5,
+  // пока вкладка открыта.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') load(status, { quiet: true });
+    }, 10_000);
+    return () => clearInterval(id);
   }, [load, status]);
 
   const approve = async (app) => {
